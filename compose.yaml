@@ -1,0 +1,42 @@
+version: '3.8'
+services:
+  # 主库
+  ds_master:
+    image: mysql:8.0
+    container_name: ds_master
+    ports:
+      - "33061:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    command: --server-id=1 --log-bin=mysql-bin
+
+  # 从库 0
+  ds_slave_0:
+    image: mysql:8.0
+    container_name: ds_slave_0
+    ports:
+      - "33062:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    command: --server-id=2
+
+  # 从库 1
+  ds_slave_1:
+    image: mysql:8.0
+    container_name: ds_slave_1
+    ports:
+      - "33063:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    command: --server-id=3
+
+  # ShardingSphere-Proxy
+  shardingsphere-proxy:
+    image: apache/shardingsphere-proxy:latest
+    container_name: ss-proxy
+    ports:
+      - "33077:3307" # 外部访问 33077 端口进入代理
+    depends_on:
+      - ds_master
+      - ds_slave_0
+      - ds_slave_1
