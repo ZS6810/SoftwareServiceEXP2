@@ -1,0 +1,45 @@
+databaseName: sharding_db
+
+dataSources:
+  ds_master:
+    url: "jdbc:mysql://ds_master:3306/demo_ds?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
+    username: root
+    password: root
+  ds_slave_0:
+    url: "jdbc:mysql://ds_slave_0:3306/demo_ds?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
+    username: root
+    password: root
+  ds_slave_1:
+    url: "jdbc:mysql://ds_slave_1:3306/demo_ds?serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true"
+    username: root
+    password: root
+
+rules:
+  # 1. 读写分离规则：将 1主2从 组合成一个统一的逻辑数据源 ds_logical
+  - !READWRITE_SPLITTING
+    dataSourceGroups:
+      ds_logical:
+        writeDataSourceName: ds_master
+        readDataSourceNames:
+          - ds_slave_0
+          - ds_slave_1
+        loadBalancerName: round_robin
+    loadBalancers:
+      round_robin:
+        type: ROUND_ROBIN
+
+  # 2. 数据分片规则：只做表分片（因为物理上只有一个主库，没法做库分片）
+  - !SHARDING
+    tables:
+      t_user:
+        # 数据节点分布在 ds_logical 这个逻辑库下，分为 0 和 1 两个表
+        actualDataNodes: ds_logical.t_user_${0..1}
+        tableStrategy: # 只有表分片策略
+          standard:
+            shardingColumn: user_id
+            shardingAlgorithmName: table_inline
+    shardingAlgorithms:
+      table_inline: # 偶数进 t_user_0 表，奇数进 t_user_1 表
+        type: INLINE
+        props:
+          algorithm-expression: t_user_${user_id % 2}

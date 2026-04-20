@@ -1,0 +1,17 @@
+mode:
+  type: Standalone
+  repository:
+    type: JDBC
+
+authority:
+  users:
+    - user: root@%
+      password: root
+      authenticationMethodName: ""
+
+props:
+  max-connections-size-per-query: 1
+  kernel-executor-size: 16
+  proxy-frontend-flush-threshold: 128
+  proxy-hint-enabled: false
+  sql-show: true  # 开启 SQL 日志，方便我们在实验中观察路由情况
